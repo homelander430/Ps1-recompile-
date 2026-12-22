@@ -10,13 +10,17 @@ static void emit_r_write(FILE *out, uint32_t reg, const char *expr) {
     fprintf(out, "  r[%u] = %s;\n", reg, expr);
 }
 
-void lift_special(MipsInsn in, FILE *out) {
+void lift_special(MipsInsn in, uint32_t pc, FILE *out) {
     if (in.raw == 0) {
         fprintf(out, "  // nop\n");
         return;
     }
     char buf[128];
     switch (in.funct) {
+        case 0x08:
+            fprintf(out, "  // jr r[%u] (delay slot follows)\n", in.rs);
+            fprintf(out, "  return;\n");
+            break;
         case 0x20:
         case 0x21:
             snprintf(buf, sizeof(buf), "r[%u] + r[%u]", in.rs, in.rt);
@@ -40,7 +44,7 @@ void lift_special(MipsInsn in, FILE *out) {
             emit_r_write(out, in.rd, buf);
             break;
         default:
-            fprintf(out, "  // special funct 0x%X\n", in.funct);
+            fprintf(out, "  // special funct 0x%X at off_%u\n", in.funct, pc);
             break;
     }
 }
@@ -68,6 +72,14 @@ void lift_insn(MipsInsn in, uint32_t pc, FILE *out) {
             fprintf(out, "  // j target 0x%X (delay slot follows)\n", in.target << 2);
             fprintf(out, "  goto off_%u;\n", (uint32_t)(in.target << 2));
             break;
+        case 0x03: {
+            uint32_t target = (uint32_t)(in.target << 2);
+            snprintf(buf, sizeof(buf), "0x%Xu", pc + 8);
+            emit_r_write(out, 31, buf);
+            fprintf(out, "  // jal target 0x%X (delay slot follows)\n", target);
+            fprintf(out, "  goto off_%u;\n", target);
+            break;
+        }
         case 0x04: {
             uint32_t target = pc + 4 + (uint32_t)((int32_t)in.simm << 2);
             fprintf(out, "  if (r[%u] == r[%u]) goto off_%u;\n", in.rs, in.rt, target);
@@ -91,7 +103,7 @@ void lift_insn(MipsInsn in, uint32_t pc, FILE *out) {
             emit_r_write(out, in.rt, buf);
             break;
         case 0x00:
-            lift_special(in, out);
+            lift_special(in, pc, out);
             break;
         case 0x23:
         case 0x2B:
