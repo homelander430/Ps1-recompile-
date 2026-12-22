@@ -1,0 +1,17 @@
+name: Build PS1 Lifter
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile lifter CLI
+        run: |
+          cc -std=c99 -Wall -Wextra \
+            main.c psx_exe_helpers.c psx_exe_loader.c lift.c lift_program.c mem_stubs.c \
+            -o ps1_recomp
