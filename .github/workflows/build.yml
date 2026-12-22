@@ -1,29 +1,10 @@
-name: Build PS1 Lifter
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Compile lifter CLI
+      - name: Compile lifted C check
         run: |
-          cc -std=c99 -Wall -Wextra \
-            main.c psx_exe_helpers.c psx_exe_loader.c lift.c lift_program.c mem_stubs.c \
-            -o ps1_recomp
-      - name: Smoke test lifted output
-        run: |
-          python3 - <<'EOF'
-          hdr = bytearray(2048)
-          hdr[0:8] = b"PS-X EXE"
-          hdr[0x10:0x14] = (0x80010000).to_bytes(4, "little")
-          hdr[0x18:0x1C] = (0x80010000).to_bytes(4, "little")
-          hdr[0x30:0x34] = (0x801FFF00).to_bytes(4, "little")
-          open("sample.psx", "wb").write(hdr)
+          cat <<'EOF' > test_lifted.c
+          #include <stdint.h>
+          uint32_t mem_read32(uint32_t addr) { (void)addr; return 0; }
+          void mem_write32(uint32_t addr, uint32_t val) { (void)addr; (void)val; }
+          #include "lifted.c"
+          int main(void) { uint32_t r[32] = {0}; psx_entry(r); return 0; }
           EOF
-          ./ps1_recomp sample.psx lifted.c
-          head -n 30 lifted.c
+          cc -std=c99 -Wall -Wextra test_lifted.c -o test_lifted
