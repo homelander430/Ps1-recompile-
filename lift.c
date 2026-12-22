@@ -35,6 +35,16 @@ void lift_mem(MipsInsn in, FILE *out) {
 
 void lift_insn(MipsInsn in, FILE *out) {
     switch (in.op) {
+        case 0x02:
+            fprintf(out, "  // j target 0x%X (delay slot follows)\n", in.target << 2);
+            fprintf(out, "  goto addr_0x%X;\n", in.target << 2);
+            break;
+        case 0x04:
+            fprintf(out, "  if (r[%u] == r[%u]) goto branch_%d;\n", in.rs, in.rt, in.simm);
+            break;
+        case 0x05:
+            fprintf(out, "  if (r[%u] != r[%u]) goto branch_%d;\n", in.rs, in.rt, in.simm);
+            break;
         case 0x09: fprintf(out, "  r[%u] = r[%u] + %d;\n", in.rt, in.rs, in.simm); break;
         case 0x0D: fprintf(out, "  r[%u] = r[%u] | 0x%X;\n", in.rt, in.rs, in.imm); break;
         case 0x0F: fprintf(out, "  r[%u] = 0x%X;\n", in.rt, (uint32_t)in.imm << 16); break;
