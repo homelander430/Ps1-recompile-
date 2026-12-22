@@ -17,6 +17,14 @@ void lift_special(MipsInsn in, uint32_t pc, FILE *out) {
     }
     char buf[128];
     switch (in.funct) {
+        case 0x00:
+            snprintf(buf, sizeof(buf), "r[%u] << %u", in.rt, in.shamt);
+            emit_r_write(out, in.rd, buf);
+            break;
+        case 0x02:
+            snprintf(buf, sizeof(buf), "r[%u] >> %u", in.rt, in.shamt);
+            emit_r_write(out, in.rd, buf);
+            break;
         case 0x08:
             fprintf(out, "  // jr r[%u] (delay slot follows)\n", in.rs);
             fprintf(out, "  return;\n");
@@ -41,6 +49,10 @@ void lift_special(MipsInsn in, uint32_t pc, FILE *out) {
             break;
         case 0x26:
             snprintf(buf, sizeof(buf), "r[%u] ^ r[%u]", in.rs, in.rt);
+            emit_r_write(out, in.rd, buf);
+            break;
+        case 0x2B:
+            snprintf(buf, sizeof(buf), "(r[%u] < r[%u]) ? 1u : 0u", in.rs, in.rt);
             emit_r_write(out, in.rd, buf);
             break;
         default:
